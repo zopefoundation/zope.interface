@@ -557,29 +557,13 @@ class Test_implementedByFallback(unittest.TestCase):
 
     def test_module_or_name_is_unbound_property(self):
         # https://github.com/zopefoundation/zope.interface/issues/249
-        # If `cls` is itself an instance of a metaclass that defines
-        # `__module__` or `__name__` as a `property` (meant to be computed
-        # for *its own* instances), fetching that attribute on the
-        # metaclass itself yields the raw, unbound `property` object
-        # instead of a string. `implementedBy` must not choke on that.
+        # A metaclass's ``__module__`` property is for its instances; read
+        # on the metaclass itself, it is the raw property object.
         class Meta(type):
             __module__ = property(lambda self: 'computed.module')
 
-        class Foo(metaclass=Meta):
-            pass
-
-        # Foo.__module__ resolves through the property on instances of
-        # Meta (i.e. on Foo itself, which is such an instance), returning
-        # a string; this doesn't reproduce the bug.
-        self.assertEqual(Foo.__module__, 'computed.module')
-
-        # But calling implementedBy with `Meta` itself as `cls` mirrors
-        # what happens for the real InterfaceClass/_InterfaceMetaClass
-        # case: `getattr(Meta, '__module__')` returns the unbound
-        # property because Meta is being looked at as a class, not as an
-        # instance of itself.
         self.assertNotIsInstance(Meta.__module__, str)
-        self._callFUT(Meta)  # must not raise TypeError
+        self.assertEqual(self._callFUT(Meta).__name__, '?.Meta')
 
     def test_dictless_wo_existing_Implements_cant_assign___implemented__(self):
 
@@ -2129,13 +2113,24 @@ class Test_getObjectSpecificationFallback(unittest.TestCase):
     def _callFUT(self, *args, **kw):
         return self._getTargetClass()(*args, **kw)
 
+    def test_interface_metaclass(self):
+        # https://github.com/zopefoundation/zope.interface/issues/249
+        from zope.interface.declarations import \
+            BuiltinImplementationSpecifications
+        from zope.interface.interface import InterfaceClass
+        from zope.interface.interface import _InterfaceMetaClass
+
+        # Importing zope.interface declares InterfaceClass like any other
+        # class instead of treating it as a builtin.
+        self.assertIn('__provides__', InterfaceClass.__dict__)
+        self.assertNotIn(InterfaceClass, BuiltinImplementationSpecifications)
+
+        self.assertEqual(list(self._callFUT(InterfaceClass)), [])
+        self.assertEqual(list(self._callFUT(_InterfaceMetaClass)), [])
+
     def test_getmembers_on_interface_metaclass(self):
         # https://github.com/zopefoundation/zope.interface/issues/249
-        # `inspect.getmembers(type(Interface))` used to raise TypeError:
-        # `__get__` calls `getObjectSpecification(cls)` where `cls` ends
-        # up being `_InterfaceMetaClass` (via `ob.__class__`), and that
-        # metaclass defines `__module__` as a property for its own
-        # instances' benefit, which came back unevaluated.
+        # Integration check: this used to raise TypeError.
         import inspect
 
         from zope.interface import Interface
