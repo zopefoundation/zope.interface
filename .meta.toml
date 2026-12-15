@@ -2,7 +2,7 @@
 # https://github.com/zopefoundation/meta/tree/master/src/zope/meta/c-code
 [meta]
 template = "c-code"
-commit-id = "eceed68f"
+commit-id = "4f3c8340"
 
 [python]
 with-pypy = true
