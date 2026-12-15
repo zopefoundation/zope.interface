@@ -555,6 +555,16 @@ class Test_implementedByFallback(unittest.TestCase):
         foo.__implemented__ = None
         self.assertEqual(list(self._callFUT(foo)), [])
 
+    def test_module_or_name_is_unbound_property(self):
+        # https://github.com/zopefoundation/zope.interface/issues/249
+        # A metaclass's ``__module__`` property is for its instances; read
+        # on the metaclass itself, it is the raw property object.
+        class Meta(type):
+            __module__ = property(lambda self: 'computed.module')
+
+        self.assertNotIsInstance(Meta.__module__, str)
+        self.assertEqual(self._callFUT(Meta).__name__, '?.Meta')
+
     def test_dictless_wo_existing_Implements_cant_assign___implemented__(self):
 
         class Foo:
@@ -2102,6 +2112,31 @@ class Test_getObjectSpecificationFallback(unittest.TestCase):
 
     def _callFUT(self, *args, **kw):
         return self._getTargetClass()(*args, **kw)
+
+    def test_interface_metaclass(self):
+        # https://github.com/zopefoundation/zope.interface/issues/249
+        from zope.interface.declarations import \
+            BuiltinImplementationSpecifications
+        from zope.interface.interface import InterfaceClass
+        from zope.interface.interface import _InterfaceMetaClass
+
+        # Importing zope.interface declares InterfaceClass like any other
+        # class instead of treating it as a builtin.
+        self.assertIn('__provides__', InterfaceClass.__dict__)
+        self.assertNotIn(InterfaceClass, BuiltinImplementationSpecifications)
+
+        self.assertEqual(list(self._callFUT(InterfaceClass)), [])
+        self.assertEqual(list(self._callFUT(_InterfaceMetaClass)), [])
+
+    def test_getmembers_on_interface_metaclass(self):
+        # https://github.com/zopefoundation/zope.interface/issues/249
+        # Integration check: this used to raise TypeError.
+        import inspect
+
+        from zope.interface import Interface
+
+        members = inspect.getmembers(type(Interface))
+        self.assertIn('__implemented__', dict(members))
 
     def test_wo_existing_provides_classless(self):
         the_dict = {}

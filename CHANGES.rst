@@ -4,7 +4,14 @@ Change log
 8.8 (unreleased)
 ----------------
 
-- Nothing changed yet.
+- Fix ``TypeError`` from ``implementedBy`` (and so from
+  ``inspect.getmembers(type(Interface))``) for a class whose metaclass
+  defines ``__module__`` as a property, such as ``_InterfaceMetaClass``.
+  As a result, ``InterfaceClass`` now gets the same declarations as any other
+  class when ``zope.interface`` is imported: it has a ``__provides__``
+  attribute and is no longer recorded in
+  ``declarations.BuiltinImplementationSpecifications``.
+  (`#249 <https://github.com/zopefoundation/zope.interface/issues/249>`_)
 
 
 8.7 (2026-10-15)

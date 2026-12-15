@@ -370,8 +370,15 @@ def _implements_name(ob):
     if ob is InterfaceBase:
         return 'zope.interface.interface.InterfaceBase'
 
-    return (getattr(ob, '__module__', '?') or '?') + \
-        '.' + (getattr(ob, '__name__', '?') or '?')
+    return _str_or_unknown(getattr(ob, '__module__', None)) + \
+        '.' + _str_or_unknown(getattr(ob, '__name__', None))
+
+
+def _str_or_unknown(value):
+    # A metaclass can define ``__module__`` as a property for its instances;
+    # read on the metaclass itself, that gives the property object, not a
+    # string (https://github.com/zopefoundation/zope.interface/issues/249).
+    return value if isinstance(value, str) and value else '?'
 
 
 def _implementedBy_super(sup):
