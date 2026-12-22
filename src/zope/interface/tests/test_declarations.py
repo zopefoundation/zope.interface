@@ -343,6 +343,15 @@ class DeclarationTests(EmptyDeclarationTests):
         self.assertEqual(after.__bases__, (IDerived, IBase))
         self.assertEqual(list(after), [IDerived, IBase])
 
+    def test_ctor_rejects_strings_and_bytes(self):
+        class MyStr(str):
+            pass
+
+        IFoo = InterfaceClass('IFoo')
+        for bad in ('foo', '', 'f', MyStr('foo'), b'foo', b'', (IFoo, 'foo')):
+            with self.assertRaises(TypeError):
+                self._makeOne(bad)
+
 
 class TestImmutableDeclaration(EmptyDeclarationTests):
 
@@ -1216,6 +1225,19 @@ class Test_implementer(Test_classImplements):
         fudge_factor = 0
         self.assertLessEqual(end_count, begin_count + fudge_factor)
 
+    def test_rejects_strings_and_bytes(self):
+        class Target:
+            pass
+
+        def func():
+            pass
+
+        for bad in ('foo', '', b'foo', b''):
+            with self.assertRaises(TypeError):
+                self._callFUT(Target, bad)
+            with self.assertRaises(TypeError):
+                self._callFUT(func, bad)
+
 
 class Test_implementer_only(Test_classImplementsOnly):
 
@@ -1628,6 +1650,15 @@ class Test_directlyProvides(unittest.TestCase):
         self._callFUT(obj, IFoo)
         self.assertIsInstance(the_dict['__provides__'], ProvidesClass)
         self.assertEqual(list(the_dict['__provides__']), [IFoo])
+
+    def test_rejects_strings_and_bytes(self):
+        class Target:
+            pass
+
+        obj = Target()
+        for bad in ('foo', '', b'foo', b''):
+            with self.assertRaises(TypeError):
+                self._callFUT(obj, bad)
 
 
 class Test_alsoProvides(unittest.TestCase):
