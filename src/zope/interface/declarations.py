@@ -1207,6 +1207,11 @@ def _normalizeargs(sequence, output=None):
     cls = sequence.__class__
     if InterfaceClass in cls.__mro__ or Implements in cls.__mro__:
         output.append(sequence)
+    elif str in cls.__mro__ or bytes in cls.__mro__:
+        raise TypeError(
+            "Declaration arguments cannot be strings or bytes",
+            sequence,
+        )
     else:
         for v in sequence:
             _normalizeargs(v, output)
